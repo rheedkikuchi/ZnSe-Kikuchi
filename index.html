@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZnSe | Kikuchi lines through a full turn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#0b2835;font:16px/1.56 system-ui,sans-serif}
+main{width:min(96%,1480px);margin:20px auto 48px}h1{font:600 clamp(24px,3.2vw,43px)/1.2 Georgia,serif;margin:8px 0 14px}
+a{color:#006577;text-underline-offset:.22em}header,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;color:#006577;font-weight:600;font-size:14px}video{width:100%;max-height:61vh;display:block;background:#0b1f2c;margin:12px 0}
+button,select{background:white;border:1px solid #96b1b3;border-radius:6px;padding:7px 12px;font:inherit;color:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#0b5060;color:white}p{max-width:93ch;margin:12px 0}.bar{font-size:15px}
+footer{margin-top:24px;font-size:14px;border-top:1px solid #b3c8c7;padding-top:14px}strong{color:#0b5060}
+@media(max-width:650px){main{width:95%}.bar{gap:6px}button,select{padding:5px 8px}.bar,body{font-size:14px}}
+</style>
+<main>
+<header><span>ZnSe / GaAs(111)A &nbsp; · &nbsp; P110521A &nbsp; / &nbsp; RHEED</span><button id="lang">中文</button></header>
+<h1 data-zh="旋转一周，看哪些菊池线能被追踪">Following Kikuchi lines through a full turn</h1>
+<div class="bar">
+<button id="s1" data-zh="S1　整圈复放 · 3 h">S1　Full turn · 3 h</button>
+<button id="s2" data-zh="S2　取线原序列 · 1 h">S2　Source tracks · 1 h</button>
+<a download href="S1-ZnSe-360.mp4" id="download" data-zh="下载当前视频">Download movie</a>
+<a download href="tracks.csv" data-zh="下载坐标 CSV">Coordinates CSV</a>
+</div>
+<video id="movie" aria-label="Input, residual, and retained Kikuchi segments" controls playsinline preload="auto" muted></video>
+<div class="bar">
+<button id="prev" aria-label="Previous frame">−1</button><button id="play" data-zh="播放 / 暂停">Play / pause</button><button id="next" aria-label="Next frame">+1</button>
+<select id="speed" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<output id="current"></output>
+<button id="figA" data-zh="图 1 上排">Fig. 1, top</button><button id="figB" data-zh="图 1 下排">Fig. 1, bottom</button>
+<button id="six" data-zh="同屏六段">Six segments</button><button id="empty" data-zh="无保留线段">No segments</button>
+</div>
+<p><strong id="desc"></strong></p>
+<p data-zh="左：输入图。中：去背景。右：在相同灰度窗叠加全部保留线段，黄虚线为初始组，青实线为新增组。部分可见的菊池线未被识别。没有画线不代表没有菊池线。">Left: input. Middle: background removed. Right: the same residual with all retained segments. Yellow dashes mark the initial set; solid cyan marks the additional set. Some visible Kikuchi lines were missed. A blank overlay does not imply absence.</p>
+<footer>
+<a href="https://github.com/rheedkikuchi/ZnSe-Kikuchi">GitHub</a> · <a href="https://github.com/rheedkikuchi/ZnSe-Kikuchi/archive/refs/tags/v0.3.zip" data-zh="下载完整包">Download everything</a> · <a href="https://doi.org/10.5281/zenodo.25519803">B. Turowski &amp; P. Wojnar, ZnSe dataset</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Rescaled, filtered and annotated · <a href="https://arxiv.org/abs/2612.36811">Source paper</a>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),v=$('movie');
+let zh=navigator.language.startsWith('zh'),first=true;
+function frame(){return Math.min(first?1086:1082,Math.floor(15*v.currentTime+0.0001))}
+function update(){ $('current').textContent='#'+String(frame()).padStart(4,'0')+' / '+(first?1086:1082) }
+function localize(){
+  document.documentElement.lang=zh?'zh':'en';
+  $('lang').textContent=zh?'English':'中文';
+  document.querySelectorAll('[data-zh]').forEach(e=>{if(!e.dataset.en)e.dataset.en=e.textContent;e.textContent=zh?e.dataset.zh:e.dataset.en});
+  $('desc').textContent=first?(zh?'3 h · 1,087 帧，360.09°。按同一方位角复放 1 h 的坐标，未在 3 h 上重新寻线。':'3 h · 1,087 frames, 360.09°. Segments from 1 h replayed at matched azimuths, without redetection.'):(zh?'1 h · 1,083 帧，358.79°。图 1 的原序列，有 205 帧没有保留线段。':'1 h · 1,083 frames, 358.79°. The source scan of Fig. 1 includes 205 frames with no retained segments.');
+}
+function change(f){
+  first=f; v.pause(); v.src=f?'S1-ZnSe-360.mp4':'S2-ZnSe-tracks.mp4';
+  $('download').href=v.src;
+  $('s1').setAttribute('aria-pressed',f); $('s2').setAttribute('aria-pressed',!f);
+  localize();update();
+}
+function go(i){v.pause();v.currentTime=(Math.max(0,Math.min(first?1086:1082,i))+.25)/15;update()}
+$('s1').onclick=()=>change(true);$('s2').onclick=()=>change(false);
+$('lang').onclick=()=>{zh=!zh;localize()};
+$('prev').onclick=()=>go(frame()-1);$('next').onclick=()=>go(frame()+1);
+$('play').onclick=()=>v.paused?v.play():v.pause();
+for(const [k,a,b] of [['figA',548,542],['figB',754,748],['six',740,734],['empty',816,810]]) $(k).onclick=()=>go(first?a:b);
+$('speed').onchange=()=>v.playbackRate=Number($('speed').value);
+v.onloadedmetadata=$('speed').onchange;v.ontimeupdate=update;v.onseeked=update;v.onpause=update;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(frame()+(e.key==='ArrowLeft'?-1:1))}});
+change(!location.search.includes('s2'));
+</script></html>
